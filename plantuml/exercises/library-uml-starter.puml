@@ -27,19 +27,73 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+abstract class BorrowableItem {
+  - currentLoan : Loan
+  - holds : List<Hold>
+  + {abstract} getLoanPeriodDays() : int
+  + isOnLoan() : boolean
+  + borrow(member : Member) : Loan
+  + returnItem() : void
+  + addHold(hold : Hold) : void
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+class ReferenceItem {
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class Book {
+  + getLoanPeriodDays() : int
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class DVD {
+  + getLoanPeriodDays() : int
+}
 
-' TODO: add the arrows between all of your types.
+abstract class User {
+  - userId : String
+  - name : String
+  + login(id : String) : boolean
+}
 
+class Member {
+  - lateFees : double
+  + borrow(item : BorrowableItem) : Loan
+  + placeHold(item : BorrowableItem) : Hold
+  + getLateFees() : double
+  + waiveLateFee(amount : double) : void
+}
+
+class Librarian {
+  + addItem(catalogue : Catalogue, item : Item) : void
+  + waiveLateFee(member : Member, amount : double) : void
+}
+
+class Loan {
+  - dueDate : LocalDate
+  + isOverdue() : boolean
+}
+
+class Hold {
+  - placedDate : LocalDate
+}
+
+class Catalogue {
+  + addItem(item : Item) : void
+  + findItem(catalogueNumber : String) : Item
+}
+
+Item <|-- BorrowableItem
+Item <|-- ReferenceItem
+BorrowableItem <|-- Book
+BorrowableItem <|-- DVD
+
+User <|-- Member
+User <|-- Librarian
+
+Catalogue "1" o-- "*" Item : contains
+Member "1" -- "*" Loan : borrows >
+BorrowableItem "1" -- "0..1" Loan : current >
+Member "1" -- "*" Hold : places >
+BorrowableItem "1" -- "*" Hold : queued for >
+Librarian ..> Catalogue : updates
+Librarian ..> Member : waives fees for
 @enduml
